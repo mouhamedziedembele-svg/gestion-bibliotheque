@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <!-- Sidebar Fragment -->
+    <div th:fragment="sidebar" class="col-md-2 sidebar p-0">
+        <div class="p-4 text-white">
+            <h3><i class="fas fa-book"></i> Bibliothèque</h3>
+            <p class="mb-0">Admin</p>
+        </div>
+        <nav>
+            <a th:href="@{/admin/dashboard}" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/dashboard')} ? 'active' : ''">
+                <i class="fas fa-home me-2"></i> Dashboard
+            </a>
+            <a th:href="@{/admin/livres}" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/livres')} ? 'active' : ''">
+                <i class="fas fa-book me-2"></i> Livres
+            </a>
+            <a th:href="@{/admin/auteurs}" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/auteurs')} ? 'active' : ''">
+                <i class="fas fa-user-edit me-2"></i> Auteurs
+            </a>
+            <a th:href="@{/admin/emprunts}" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/emprunts')} ? 'active' : ''">
+                <i class="fas fa-exchange-alt me-2"></i> Emprunts
+            </a>
+            <a th:href="@{/admin/utilisateurs}" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/utilisateurs')} ? 'active' : ''">
+                <i class="fas fa-users me-2"></i> Utilisateurs
+            </a>
+            <form th:action="@{/logout}" method="post" style="margin: 0;">
+                <button type="submit" style="width: 100%; text-align: left; background: none; border: none; color: white; padding: 15px 20px; cursor: pointer; transition: all 0.3s; display: block;">
+                    <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                </button>
+            </form>
+        </nav>
+        
+        <style>
+            .sidebar form button:hover {
+                background: rgba(255,255,255,0.1);
+                padding-left: 30px;
+            }
+        </style>
+    </div>
+</body>
+</html>

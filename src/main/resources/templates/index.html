@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalogue - Bibliothèque</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 60px 0; margin-bottom: 40px; }
+        .book-card { transition: transform 0.3s, box-shadow 0.3s; border: none; border-radius: 10px; overflow: hidden; height: 100%; }
+        .book-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .book-cover { height: 250px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem; }
+        .badge-disponible { background-color: #28a745; }
+        .badge-indisponible { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-book me-2"></i>Bibliothèque
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/">
+                            <i class="fas fa-home me-1"></i>Catalogue
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link" href="/mes-emprunts">
+                            <i class="fas fa-book-reader me-1"></i>Mes Emprunts
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" href="/admin/dashboard">
+                            <i class="fas fa-cog me-1"></i>Administration
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link" href="/login">
+                            <i class="fas fa-sign-in-alt me-1"></i>Connexion
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <form th:action="@{/logout}" method="post" style="display: inline;">
+                            <button type="submit" class="nav-link btn btn-link" style="border: none; background: none; cursor: pointer;">
+                                <i class="fas fa-sign-out-alt me-1"></i>Déconnexion
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero">
+        <div class="container text-center">
+            <h1 class="display-4 mb-3">
+                <i class="fas fa-book-open me-3"></i>
+                <span sec:authorize="isAuthenticated()">
+                    Bienvenue, <span sec:authentication="principal.username" th:text="${#strings.substringBefore(#authentication.name, '@')}">Utilisateur</span> !
+                </span>
+                <span sec:authorize="!isAuthenticated()">
+                    Bienvenue à la Bibliothèque
+                </span>
+            </h1>
+            <p class="lead">Découvrez notre collection de livres et empruntez vos favoris</p>
+            
+            <!-- Bouton unique "Faire un emprunt" -->
+            <div class="mt-4">
+                <a sec:authorize="isAuthenticated()" href="/faire-emprunt" class="btn btn-primary btn-lg">
+                    <i class="fas fa-hand-holding me-2"></i>Faire un Emprunt
+                </a>
+                <a sec:authorize="!isAuthenticated()" href="/login" class="btn btn-primary btn-lg">
+                    <i class="fas fa-sign-in-alt me-2"></i>Connexion pour Emprunter
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mb-5">
+        <!-- Search Bar -->
+        <div class="row mb-4">
+            <div class="col-md-8 mx-auto">
+                <form method="get" action="/recherche">
+                    <div class="input-group input-group-lg">
+                        <input type="text" 
+                               name="keyword" 
+                               class="form-control" 
+                               placeholder="Rechercher un livre, un auteur..."
+                               th:value="${keyword}">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-search me-2"></i>Rechercher
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Books Grid -->
+        <div class="row">
+            <div class="col-md-4 mb-4" th:each="livre : ${livres}">
+                <div class="card book-card">
+                    <div class="book-cover">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${livre.titre}">Titre du Livre</h5>
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-user me-1"></i>
+                            <span th:text="${livre.auteur.nomComplet}">Auteur</span>
+                        </p>
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-calendar me-1"></i>
+                            <span th:text="${livre.anneePublication}">2024</span>
+                        </p>
+                        <p class="card-text">
+                            <small th:text="${#strings.abbreviate(livre.description, 80)}">Description...</small>
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span th:if="${livre.quantiteDisponible == 0}" class="badge bg-danger">
+                                <i class="fas fa-times me-1"></i>Indisponible
+                            </span>
+                            <span th:if="${livre.quantiteDisponible > 0}" class="badge bg-success">
+                                <i class="fas fa-check me-1"></i>Disponible (<span th:text="${livre.quantiteDisponible}">0</span>)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12" th:if="${#lists.isEmpty(livres)}">
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                    <p class="text-muted">Aucun livre trouvé</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <nav th:if="${livres.totalPages > 1}" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${livres.first} ? 'disabled'">
+                    <a class="page-link" th:href="@{/(page=${livres.number - 1})}">Précédent</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, livres.totalPages - 1)}"
+                    th:classappend="${i == livres.number} ? 'active'">
+                    <a class="page-link" th:href="@{/(page=${i})}" th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${livres.last} ? 'disabled'">
+                    <a class="page-link" th:href="@{/(page=${livres.number + 1})}">Suivant</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-0">
+                <i class="fas fa-book me-2"></i>Bibliothèque © 2024 - Tous droits réservés
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

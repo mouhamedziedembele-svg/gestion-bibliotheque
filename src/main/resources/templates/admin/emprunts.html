@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Emprunts - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar { min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .sidebar a { color: white; text-decoration: none; padding: 15px 20px; display: block; transition: all 0.3s; }
+        .sidebar a:hover { background: rgba(255,255,255,0.1); padding-left: 30px; }
+        .sidebar a.active { background: rgba(255,255,255,0.2); border-left: 4px solid white; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .badge-en-cours { background-color: #ffc107; }
+        .badge-retourne { background-color: #28a745; }
+        .badge-en-retard { background-color: #dc3545; }
+        .table-hover tbody tr:hover { background-color: #f1f3f5; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar p-0">
+                <div class="p-4 text-white">
+                    <h3><i class="fas fa-book"></i> Bibliothèque</h3>
+                    <p class="mb-0">Admin</p>
+                </div>
+                <nav>
+                    <a href="/admin/dashboard"><i class="fas fa-home me-2"></i> Dashboard</a>
+                    <a href="/admin/livres"><i class="fas fa-book me-2"></i> Livres</a>
+                    <a href="/admin/auteurs"><i class="fas fa-user-edit me-2"></i> Auteurs</a>
+                    <a href="/admin/emprunts" class="active"><i class="fas fa-exchange-alt me-2"></i> Emprunts</a>
+                    <a href="/admin/utilisateurs"><i class="fas fa-users me-2"></i> Utilisateurs</a>
+                    <form th:action="@{/logout}" method="post" style="margin: 0;">
+                        <button type="submit" style="width: 100%; text-align: left; background: none; border: none; color: white; padding: 15px 20px; cursor: pointer; transition: all 0.3s; display: block;">
+                            <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                        </button>
+                    </form>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-exchange-alt me-2"></i> Gestion des Emprunts</h2>
+                </div>
+
+                <!-- Filter Tabs -->
+                <ul class="nav nav-pills mb-4">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/admin/emprunts">Tous</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/emprunts?statut=EN_COURS">En cours</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/emprunts?statut=EN_RETARD">En retard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/emprunts?statut=RETOURNE">Retournés</a>
+                    </li>
+                </ul>
+
+                <!-- Emprunts Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Livre</th>
+                                        <th>Utilisateur</th>
+                                        <th>Date Emprunt</th>
+                                        <th>Retour Prévu</th>
+                                        <th>Retour Effectif</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="emprunt : ${emprunts}">
+                                        <td th:text="${emprunt.id}">1</td>
+                                        <td>
+                                            <strong th:text="${emprunt.livre.titre}">Titre</strong>
+                                            <br>
+                                            <small class="text-muted" th:text="${emprunt.livre.auteur.nomComplet}">Auteur</small>
+                                        </td>
+                                        <td th:text="${emprunt.utilisateur.nomComplet}">Utilisateur</td>
+                                        <td th:text="${#temporals.format(emprunt.dateEmprunt, 'dd/MM/yyyy')}">01/01/2024</td>
+                                        <td th:text="${#temporals.format(emprunt.dateRetourPrevue, 'dd/MM/yyyy')}">15/01/2024</td>
+                                        <td>
+                                            <!-- Livre retourné -->
+                                            <div th:if="${emprunt.dateRetourEffective != null}">
+                                                <strong th:text="${#temporals.format(emprunt.dateRetourEffective, 'dd/MM/yyyy')}">20/01/2024</strong>
+                                                <!-- Indicateur : À temps -->
+                                                <span th:if="${emprunt.dateRetourEffective.isBefore(emprunt.dateRetourPrevue) || emprunt.dateRetourEffective.isEqual(emprunt.dateRetourPrevue)}" 
+                                                      class="badge bg-success ms-2" title="Retourné à temps">
+                                                    <i class="fas fa-check"></i> À temps
+                                                </span>
+                                                <!-- Indicateur : En retard -->
+                                                <span th:if="${emprunt.dateRetourEffective.isAfter(emprunt.dateRetourPrevue)}" 
+                                                      class="badge bg-danger ms-2" title="Retourné en retard">
+                                                    <i class="fas fa-exclamation-triangle"></i> Retard
+                                                </span>
+                                            </div>
+                                            <!-- Livre non retourné -->
+                                            <span th:if="${emprunt.dateRetourEffective == null}" class="text-muted">-</span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${emprunt.statut == 'EN_COURS'}" class="badge badge-en-cours">
+                                                <i class="fas fa-clock me-1"></i> En cours
+                                            </span>
+                                            <span th:if="${emprunt.statut == 'RETOURNE'}" class="badge badge-retourne">
+                                                <i class="fas fa-check me-1"></i> Retourné
+                                            </span>
+                                            <span th:if="${emprunt.statut == 'EN_RETARD'}" class="badge badge-en-retard">
+                                                <i class="fas fa-exclamation-triangle me-1"></i> En retard
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <button th:if="${emprunt.dateRetourEffective == null}" 
+                                                    class="btn btn-sm btn-success" 
+                                                    th:onclick="'retournerLivre(' + ${emprunt.id} + ')'" 
+                                                    title="Marquer comme retourné">
+                                                <i class="fas fa-undo"></i> Retour
+                                            </button>
+                                            <button class="btn btn-sm btn-danger" 
+                                                    th:onclick="'supprimerEmprunt(' + ${emprunt.id} + ')'" 
+                                                    title="Supprimer">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(emprunts)}">
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            <i class="fas fa-inbox fa-3x mb-3"></i>
+                                            <p>Aucun emprunt trouvé</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        <nav th:if="${emprunts.totalPages > 1}" class="mt-3">
+                            <ul class="pagination justify-content-center">
+                                <li class="page-item" th:classappend="${emprunts.first} ? 'disabled'">
+                                    <a class="page-link" th:href="@{/admin/emprunts(page=${emprunts.number - 1})}">Précédent</a>
+                                </li>
+                                <li class="page-item" th:each="i : ${#numbers.sequence(0, emprunts.totalPages - 1)}"
+                                    th:classappend="${i == emprunts.number} ? 'active'">
+                                    <a class="page-link" th:href="@{/admin/emprunts(page=${i})}" th:text="${i + 1}">1</a>
+                                </li>
+                                <li class="page-item" th:classappend="${emprunts.last} ? 'disabled'">
+                                    <a class="page-link" th:href="@{/admin/emprunts(page=${emprunts.number + 1})}">Suivant</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function retournerLivre(id) {
+            if (confirm('Confirmer le retour de ce livre ?')) {
+                fetch('/api/admin/emprunts/' + id + '/retour', {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Basic ' + btoa('admin@bibliotheque.com:admin123')
+                    }
+                }).then(response => {
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Erreur lors du retour');
+                    }
+                });
+            }
+        }
+
+        function supprimerEmprunt(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cet emprunt ?')) {
+                fetch('/api/admin/emprunts/' + id, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Basic ' + btoa('admin@bibliotheque.com:admin123')
+                    }
+                }).then(response => {
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Erreur lors de la suppression');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

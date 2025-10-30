@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faire un Emprunt - Bibliothèque</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-top: 80px;
+        }
+        .navbar {
+            background: white !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .form-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-header i {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .form-select, .form-control {
+            border-radius: 10px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+        }
+        .form-select:focus, .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .alert {
+            border-radius: 10px;
+        }
+        .book-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-book me-2"></i>Bibliothèque
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="fas fa-home me-1"></i>Accueil
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/mes-emprunts">
+                            <i class="fas fa-book-reader me-1"></i>Mes Emprunts
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" href="/admin/dashboard">
+                            <i class="fas fa-cog me-1"></i>Administration
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <form th:action="@{/logout}" method="post" style="display: inline;">
+                            <button type="submit" class="nav-link btn btn-link" style="border: none; background: none; cursor: pointer;">
+                                <i class="fas fa-sign-out-alt me-1"></i>Déconnexion
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="form-container">
+            <div class="form-header">
+                <i class="fas fa-hand-holding-heart"></i>
+                <h2>Faire un Emprunt</h2>
+                <p class="text-muted">Choisissez un livre et remplissez le formulaire</p>
+            </div>
+
+            <!-- Messages d'alerte -->
+            <div th:if="${error}" class="alert alert-danger" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                <span th:text="${error}">Erreur</span>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <span th:text="${success}">Succès</span>
+            </div>
+
+            <!-- Formulaire d'emprunt -->
+            <form th:action="@{/faire-emprunt}" method="post">
+                <!-- Sélection du livre -->
+                <div class="mb-4">
+                    <label for="livreId" class="form-label">
+                        <i class="fas fa-book me-2"></i>Choisir un livre
+                    </label>
+                    <select class="form-select" id="livreId" name="livreId" required onchange="afficherInfoLivre()">
+                        <option value="">-- Sélectionnez un livre --</option>
+                        <option th:each="livre : ${livresDisponibles}" 
+                                th:value="${livre.id}" 
+                                th:text="${livre.titre + ' - ' + livre.auteur.nomComplet + ' (' + livre.quantiteDisponible + ' disponible(s))'}"
+                                th:data-auteur="${livre.auteur.nomComplet}"
+                                th:data-isbn="${livre.isbn}"
+                                th:data-annee="${livre.anneePublication}"
+                                th:data-disponible="${livre.quantiteDisponible}">
+                        </option>
+                    </select>
+                    
+                    <!-- Info du livre sélectionné -->
+                    <div id="bookInfo" class="book-info">
+                        <h6><i class="fas fa-info-circle me-2"></i>Informations du livre</h6>
+                        <p class="mb-1"><strong>Auteur :</strong> <span id="infoAuteur"></span></p>
+                        <p class="mb-1"><strong>ISBN :</strong> <span id="infoIsbn"></span></p>
+                        <p class="mb-1"><strong>Année :</strong> <span id="infoAnnee"></span></p>
+                        <p class="mb-0"><strong>Exemplaires disponibles :</strong> <span id="infoDisponible"></span></p>
+                    </div>
+                </div>
+
+                <!-- Date d'emprunt (sélecteur de date) -->
+                <div class="mb-4">
+                    <label for="dateEmprunt" class="form-label">
+                        <i class="fas fa-calendar me-2"></i>Date d'emprunt
+                    </label>
+                    <input type="date" class="form-control" id="dateEmprunt" name="dateEmprunt" 
+                           required onchange="validerDates()">
+                    <small class="text-muted">Choisissez la date d'emprunt (aujourd'hui ou une date future)</small>
+                </div>
+
+                <!-- Date de retour prévue (sélecteur de date) -->
+                <div class="mb-4">
+                    <label for="dateRetourPrevue" class="form-label">
+                        <i class="fas fa-calendar-check me-2"></i>Date de retour prévue
+                    </label>
+                    <input type="date" class="form-control" id="dateRetourPrevue" name="dateRetourPrevue" 
+                           required onchange="validerDates()">
+                    <small class="text-muted">Choisissez la date de retour prévue (doit être après la date d'emprunt)</small>
+                    <div id="dateError" class="text-danger mt-1" style="display: none;">
+                        <i class="fas fa-exclamation-circle me-1"></i>
+                        <span id="dateErrorMessage"></span>
+                    </div>
+                </div>
+
+                <!-- Boutons -->
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-check me-2"></i>Confirmer l'emprunt
+                    </button>
+                    <a href="/" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Afficher les informations du livre sélectionné
+        function afficherInfoLivre() {
+            const select = document.getElementById('livreId');
+            const option = select.options[select.selectedIndex];
+            
+            if (option.value) {
+                document.getElementById('infoAuteur').textContent = option.dataset.auteur;
+                document.getElementById('infoIsbn').textContent = option.dataset.isbn;
+                document.getElementById('infoAnnee').textContent = option.dataset.annee;
+                document.getElementById('infoDisponible').textContent = option.dataset.disponible;
+                document.getElementById('bookInfo').style.display = 'block';
+            } else {
+                document.getElementById('bookInfo').style.display = 'none';
+            }
+        }
+
+        // Valider que la date de retour est après la date d'emprunt
+        function validerDates() {
+            const dateEmprunt = document.getElementById('dateEmprunt').value;
+            const dateRetourPrevue = document.getElementById('dateRetourPrevue').value;
+            const errorDiv = document.getElementById('dateError');
+            const errorMessage = document.getElementById('dateErrorMessage');
+            
+            if (dateEmprunt && dateRetourPrevue) {
+                const emprunt = new Date(dateEmprunt);
+                const retour = new Date(dateRetourPrevue);
+                
+                if (retour <= emprunt) {
+                    errorMessage.textContent = 'La date de retour doit être après la date d\'emprunt';
+                    errorDiv.style.display = 'block';
+                    document.getElementById('dateRetourPrevue').classList.add('is-invalid');
+                    return false;
+                } else {
+                    errorDiv.style.display = 'none';
+                    document.getElementById('dateRetourPrevue').classList.remove('is-invalid');
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        // Initialiser les dates au chargement
+        window.onload = function() {
+            // Définir la date d'emprunt par défaut à aujourd'hui
+            const aujourdhui = new Date().toISOString().split('T')[0];
+            document.getElementById('dateEmprunt').value = aujourdhui;
+            document.getElementById('dateEmprunt').min = aujourdhui;
+            
+            // Définir la date de retour par défaut à 14 jours plus tard
+            const dans14jours = new Date();
+            dans14jours.setDate(dans14jours.getDate() + 14);
+            document.getElementById('dateRetourPrevue').value = dans14jours.toISOString().split('T')[0];
+            document.getElementById('dateRetourPrevue').min = aujourdhui;
+        };
+
+        // Validation avant soumission du formulaire
+        document.querySelector('form').addEventListener('submit', function(e) {
+            if (!validerDates()) {
+                e.preventDefault();
+                alert('Veuillez corriger les erreurs de dates avant de continuer.');
+            }
+        });
+    </script>
+</body>
+</html>

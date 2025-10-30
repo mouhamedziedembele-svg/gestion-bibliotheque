@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Auteurs - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar { min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .sidebar a { color: white; text-decoration: none; padding: 15px 20px; display: block; transition: all 0.3s; }
+        .sidebar a:hover { background: rgba(255,255,255,0.1); padding-left: 30px; }
+        .sidebar a.active { background: rgba(255,255,255,0.2); border-left: 4px solid white; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .table-hover tbody tr:hover { background-color: #f1f3f5; cursor: pointer; }
+        .author-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar p-0">
+                <div class="p-4 text-white">
+                    <h3><i class="fas fa-book"></i> Bibliothèque</h3>
+                    <p class="mb-0">Admin</p>
+                </div>
+                <nav>
+                    <a href="/admin/dashboard"><i class="fas fa-home me-2"></i> Dashboard</a>
+                    <a href="/admin/livres"><i class="fas fa-book me-2"></i> Livres</a>
+                    <a href="/admin/auteurs" class="active"><i class="fas fa-user-edit me-2"></i> Auteurs</a>
+                    <a href="/admin/emprunts"><i class="fas fa-exchange-alt me-2"></i> Emprunts</a>
+                    <a href="/admin/utilisateurs"><i class="fas fa-users me-2"></i> Utilisateurs</a>
+                    <form th:action="@{/logout}" method="post" style="margin: 0;">
+                        <button type="submit" style="width: 100%; text-align: left; background: none; border: none; color: white; padding: 15px 20px; cursor: pointer; transition: all 0.3s; display: block;">
+                            <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                        </button>
+                    </form>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-user-edit me-2"></i> Gestion des Auteurs</h2>
+                    <a href="/admin/auteurs/nouveau" class="btn btn-success">
+                        <i class="fas fa-plus me-2"></i> Nouvel Auteur
+                    </a>
+                </div>
+
+                <!-- Messages d'erreur/succès -->
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}">Erreur</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}">Succès</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Auteurs Cards -->
+                <div class="row">
+                    <div class="col-md-4 mb-4" th:each="auteur : ${auteurs}">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start mb-3">
+                                    <div class="author-avatar me-3" th:text="${#strings.substring(auteur.nom, 0, 1)}">A</div>
+                                    <div class="flex-grow-1">
+                                        <h5 class="card-title mb-1" th:text="${auteur.nomComplet}">Nom Complet</h5>
+                                        <p class="text-muted mb-0">
+                                            <i class="fas fa-flag me-1"></i>
+                                            <span th:text="${auteur.nationalite}">Nationalité</span>
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-2" th:if="${auteur.dateNaissance != null}">
+                                    <small class="text-muted">
+                                        <i class="fas fa-birthday-cake me-1"></i>
+                                        Né le <span th:text="${#temporals.format(auteur.dateNaissance, 'dd/MM/yyyy')}">01/01/1900</span>
+                                    </small>
+                                </div>
+                                
+                                <div class="mb-3" th:if="${auteur.dateDeces != null}">
+                                    <small class="text-muted">
+                                        <i class="fas fa-cross me-1"></i>
+                                        Décédé le <span th:text="${#temporals.format(auteur.dateDeces, 'dd/MM/yyyy')}">01/01/2000</span>
+                                    </small>
+                                </div>
+                                
+                                <p class="card-text" th:if="${auteur.biographie != null}">
+                                    <small th:text="${#strings.abbreviate(auteur.biographie, 100)}">Biographie...</small>
+                                </p>
+                                
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <span class="badge bg-primary">
+                                        <i class="fas fa-book me-1"></i>
+                                        <span th:text="${auteur.livres != null ? auteur.livres.size() : 0}">0</span> livre(s)
+                                    </span>
+                                    <div>
+                                        <a th:href="@{/admin/auteurs/{id}/modifier(id=${auteur.id})}" class="btn btn-sm btn-warning" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button class="btn btn-sm btn-danger" th:onclick="'supprimerAuteur(' + ${auteur.id} + ')'" title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12" th:if="${#lists.isEmpty(auteurs)}">
+                        <div class="card">
+                            <div class="card-body text-center py-5">
+                                <i class="fas fa-user-slash fa-4x text-muted mb-3"></i>
+                                <p class="text-muted">Aucun auteur trouvé</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${auteurs.totalPages > 1}" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${auteurs.first} ? 'disabled'">
+                            <a class="page-link" th:href="@{/admin/auteurs(page=${auteurs.number - 1})}">Précédent</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, auteurs.totalPages - 1)}"
+                            th:classappend="${i == auteurs.number} ? 'active'">
+                            <a class="page-link" th:href="@{/admin/auteurs(page=${i})}" th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${auteurs.last} ? 'disabled'">
+                            <a class="page-link" th:href="@{/admin/auteurs(page=${auteurs.number + 1})}">Suivant</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function supprimerAuteur(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cet auteur ?')) {
+                fetch('/api/admin/auteurs/' + id, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Basic ' + btoa('admin@bibliotheque.com:admin123')
+                    }
+                }).then(response => {
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Erreur lors de la suppression');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

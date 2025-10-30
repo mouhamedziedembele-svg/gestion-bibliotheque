@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${auteur.id != null ? 'Modifier un Auteur' : 'Nouvel Auteur'}">Formulaire Auteur</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar { min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .sidebar a { color: white; text-decoration: none; padding: 15px 20px; display: block; transition: all 0.3s; }
+        .sidebar a:hover { background: rgba(255,255,255,0.1); padding-left: 30px; }
+        .sidebar a.active { background: rgba(255,255,255,0.2); border-left: 4px solid white; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .form-label { font-weight: 600; color: #495057; }
+        .required::after { content: " *"; color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar p-0">
+                <div class="p-4 text-white">
+                    <h3><i class="fas fa-book"></i> Bibliothèque</h3>
+                    <p class="mb-0">Admin</p>
+                </div>
+                <nav>
+                    <a href="/admin/dashboard"><i class="fas fa-home me-2"></i> Dashboard</a>
+                    <a href="/admin/livres"><i class="fas fa-book me-2"></i> Livres</a>
+                    <a href="/admin/auteurs" class="active"><i class="fas fa-user-edit me-2"></i> Auteurs</a>
+                    <a href="/admin/emprunts"><i class="fas fa-exchange-alt me-2"></i> Emprunts</a>
+                    <a href="/admin/utilisateurs"><i class="fas fa-users me-2"></i> Utilisateurs</a>
+                    <form th:action="@{/logout}" method="post" style="margin: 0;">
+                        <button type="submit" style="width: 100%; text-align: left; background: none; border: none; color: white; padding: 15px 20px; cursor: pointer; transition: all 0.3s; display: block;">
+                            <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                        </button>
+                    </form>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>
+                        <i class="fas fa-user-edit me-2"></i>
+                        <span th:text="${auteur.id != null ? 'Modifier un Auteur' : 'Nouvel Auteur'}">Formulaire Auteur</span>
+                    </h2>
+                    <a href="/admin/auteurs" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i> Retour
+                    </a>
+                </div>
+
+                <!-- Messages d'erreur/succès -->
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}">Erreur</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}">Succès</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Formulaire -->
+                <div class="card">
+                    <div class="card-body">
+                        <form th:action="${auteur.id != null ? '/admin/auteurs/' + auteur.id + '/modifier' : '/admin/auteurs/nouveau'}" 
+                              th:object="${auteur}" 
+                              method="post">
+                            
+                            <div class="row">
+                                <!-- Nom -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="nom" class="form-label required">Nom</label>
+                                    <input type="text" 
+                                           class="form-control" 
+                                           id="nom" 
+                                           th:field="*{nom}" 
+                                           required
+                                           minlength="2"
+                                           maxlength="100"
+                                           placeholder="Ex: Hugo">
+                                    <div class="form-text">Le nom de famille de l'auteur (2-100 caractères)</div>
+                                </div>
+
+                                <!-- Prénom -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="prenom" class="form-label">Prénom</label>
+                                    <input type="text" 
+                                           class="form-control" 
+                                           id="prenom" 
+                                           th:field="*{prenom}"
+                                           maxlength="100"
+                                           placeholder="Ex: Victor">
+                                    <div class="form-text">Le prénom de l'auteur (optionnel)</div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Nationalité -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="nationalite" class="form-label">Nationalité</label>
+                                    <input type="text" 
+                                           class="form-control" 
+                                           id="nationalite" 
+                                           th:field="*{nationalite}"
+                                           maxlength="100"
+                                           placeholder="Ex: Française">
+                                    <div class="form-text">Le pays d'origine de l'auteur</div>
+                                </div>
+
+                                <!-- Date de naissance -->
+                                <div class="col-md-3 mb-3">
+                                    <label for="dateNaissance" class="form-label">Date de naissance</label>
+                                    <input type="date" 
+                                           class="form-control" 
+                                           id="dateNaissance" 
+                                           th:field="*{dateNaissance}"
+                                           th:max="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
+                                    <div class="form-text">Date de naissance</div>
+                                </div>
+
+                                <!-- Date de décès -->
+                                <div class="col-md-3 mb-3">
+                                    <label for="dateDeces" class="form-label">Date de décès</label>
+                                    <input type="date" 
+                                           class="form-control" 
+                                           id="dateDeces" 
+                                           th:field="*{dateDeces}"
+                                           th:max="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
+                                    <div class="form-text">Si applicable</div>
+                                </div>
+                            </div>
+
+                            <!-- Biographie -->
+                            <div class="mb-3">
+                                <label for="biographie" class="form-label">Biographie</label>
+                                <textarea class="form-control" 
+                                          id="biographie" 
+                                          th:field="*{biographie}"
+                                          rows="5"
+                                          maxlength="1000"
+                                          placeholder="Écrivez une courte biographie de l'auteur..."></textarea>
+                                <div class="form-text">
+                                    <span id="bioCount">0</span>/1000 caractères
+                                </div>
+                            </div>
+
+                            <!-- Boutons -->
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="/admin/auteurs" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i> Annuler
+                                </a>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save me-2"></i>
+                                    <span th:text="${auteur.id != null ? 'Modifier' : 'Créer'}">Enregistrer</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Compteur de caractères pour la biographie
+        const bioTextarea = document.getElementById('biographie');
+        const bioCount = document.getElementById('bioCount');
+        
+        function updateCount() {
+            bioCount.textContent = bioTextarea.value.length;
+        }
+        
+        if (bioTextarea) {
+            bioTextarea.addEventListener('input', updateCount);
+            updateCount(); // Initialiser le compteur
+        }
+
+        // Validation des dates
+        const dateNaissance = document.getElementById('dateNaissance');
+        const dateDeces = document.getElementById('dateDeces');
+        
+        if (dateDeces) {
+            dateDeces.addEventListener('change', function() {
+                if (dateNaissance.value && dateDeces.value) {
+                    if (new Date(dateDeces.value) < new Date(dateNaissance.value)) {
+                        alert('La date de décès ne peut pas être antérieure à la date de naissance');
+                        dateDeces.value = '';
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

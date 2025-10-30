@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Bibliothèque</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar { min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .sidebar a { color: white; text-decoration: none; padding: 15px 20px; display: block; transition: all 0.3s; }
+        .sidebar a:hover { background: rgba(255,255,255,0.1); padding-left: 30px; }
+        .sidebar a.active { background: rgba(255,255,255,0.2); border-left: 4px solid white; }
+        .sidebar form button:hover { background: rgba(255,255,255,0.1); padding-left: 30px; }
+        .card { border: none; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: transform 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .stat-card { padding: 25px; }
+        .stat-icon { font-size: 3rem; opacity: 0.3; }
+        .stat-number { font-size: 2.5rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar p-0">
+                <div class="p-4 text-white">
+                    <h3><i class="fas fa-book"></i> Bibliothèque</h3>
+                    <p class="mb-0" sec:authentication="name">Admin</p>
+                </div>
+                <nav>
+                    <a href="/admin/dashboard" class="active"><i class="fas fa-home me-2"></i> Dashboard</a>
+                    <a href="/admin/livres"><i class="fas fa-book me-2"></i> Livres</a>
+                    <a href="/admin/auteurs"><i class="fas fa-user-edit me-2"></i> Auteurs</a>
+                    <a href="/admin/emprunts"><i class="fas fa-exchange-alt me-2"></i> Emprunts</a>
+                    <a href="/admin/utilisateurs"><i class="fas fa-users me-2"></i> Utilisateurs</a>
+                    <form th:action="@{/logout}" method="post" style="margin: 0;">
+                        <button type="submit" style="width: 100%; text-align: left; background: none; border: none; color: white; padding: 15px 20px; cursor: pointer; transition: all 0.3s; display: block;">
+                            <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                        </button>
+                    </form>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Tableau de Bord</h2>
+                    <span class="text-muted" th:text="${#dates.format(#dates.createNow(), 'dd/MM/yyyy HH:mm')}"></span>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card bg-primary text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1">Total Livres</p>
+                                    <h2 class="stat-number" th:text="${stats.livres.total}">0</h2>
+                                </div>
+                                <i class="fas fa-book stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card bg-success text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1">Total Auteurs</p>
+                                    <h2 class="stat-number" th:text="${stats.auteurs.total}">0</h2>
+                                </div>
+                                <i class="fas fa-user-edit stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card bg-warning text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1">Emprunts en Cours</p>
+                                    <h2 class="stat-number" th:text="${stats.emprunts.enCours}">0</h2>
+                                </div>
+                                <i class="fas fa-exchange-alt stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card bg-danger text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1">Emprunts en Retard</p>
+                                    <h2 class="stat-number" th:text="${stats.emprunts.enRetard}">0</h2>
+                                </div>
+                                <i class="fas fa-exclamation-triangle stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Info -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card p-4">
+                            <h5 class="mb-3"><i class="fas fa-chart-bar me-2"></i> Statistiques Utilisateurs</h5>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Total Utilisateurs:</span>
+                                <strong th:text="${stats.utilisateurs.total}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Utilisateurs Actifs:</span>
+                                <strong class="text-success" th:text="${stats.utilisateurs.actifs}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Administrateurs:</span>
+                                <strong class="text-primary" th:text="${stats.utilisateurs.admins}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Utilisateurs Standard:</span>
+                                <strong th:text="${stats.utilisateurs.users}">0</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card p-4">
+                            <h5 class="mb-3"><i class="fas fa-book-open me-2"></i> Statistiques Livres</h5>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Total Livres:</span>
+                                <strong th:text="${stats.livres.total}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Livres Disponibles:</span>
+                                <strong class="text-success" th:text="${stats.livres.disponibles}">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Total Emprunts:</span>
+                                <strong th:text="${stats.emprunts.total}">0</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card p-4 mt-4">
+                    <h5 class="mb-3"><i class="fas fa-bolt me-2"></i> Actions Rapides</h5>
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="/admin/livres/nouveau" class="btn btn-primary w-100">
+                                <i class="fas fa-plus me-2"></i> Nouveau Livre
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/admin/auteurs/nouveau" class="btn btn-success w-100">
+                                <i class="fas fa-plus me-2"></i> Nouvel Auteur
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/admin/emprunts/nouveau" class="btn btn-warning w-100">
+                                <i class="fas fa-plus me-2"></i> Nouvel Emprunt
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/register" class="btn btn-info w-100">
+                                <i class="fas fa-plus me-2"></i> Nouvel Utilisateur
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

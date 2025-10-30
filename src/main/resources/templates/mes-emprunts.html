@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Emprunts - Bibliothèque</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .page-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 0; margin-bottom: 40px; }
+        .emprunt-card { border: none; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .badge-en-cours { background-color: #ffc107; }
+        .badge-retourne { background-color: #28a745; }
+        .badge-en-retard { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-book me-2"></i>Bibliothèque
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="fas fa-home me-1"></i>Catalogue
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/mes-emprunts">
+                            <i class="fas fa-book-reader me-1"></i>Mes Emprunts
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" href="/admin/dashboard">
+                            <i class="fas fa-cog me-1"></i>Administration
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <form th:action="@{/logout}" method="post" style="display: inline;">
+                            <button type="submit" class="nav-link btn btn-link" style="border: none; background: none; cursor: pointer;">
+                                <i class="fas fa-sign-out-alt me-1"></i>Déconnexion
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1><i class="fas fa-book-reader me-3"></i>Mes Emprunts</h1>
+                    <p class="mb-0">Gérez vos emprunts de livres</p>
+                </div>
+                <a href="/" class="btn btn-light">
+                    <i class="fas fa-arrow-left me-2"></i>Retour au catalogue
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mb-5">
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <a href="/mes-emprunts?filter=all" class="text-decoration-none">
+                    <div class="card text-center" th:classappend="${filter == 'all'} ? 'border-primary'">
+                        <div class="card-body">
+                            <h3 class="text-primary" th:text="${stats.total}">0</h3>
+                            <p class="mb-0">Total Emprunts</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="/mes-emprunts?filter=en-cours" class="text-decoration-none">
+                    <div class="card text-center" th:classappend="${filter == 'en-cours'} ? 'border-warning'">
+                        <div class="card-body">
+                            <h3 class="text-warning" th:text="${stats.enCours}">0</h3>
+                            <p class="mb-0">En Cours</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="/mes-emprunts?filter=en-retard" class="text-decoration-none">
+                    <div class="card text-center" th:classappend="${filter == 'en-retard'} ? 'border-danger'">
+                        <div class="card-body">
+                            <h3 class="text-danger" th:text="${stats.enRetard}">0</h3>
+                            <p class="mb-0">En Retard</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="/mes-emprunts?filter=retournes" class="text-decoration-none">
+                    <div class="card text-center" th:classappend="${filter == 'retournes'} ? 'border-success'">
+                        <div class="card-body">
+                            <h3 class="text-success" th:text="${stats.retournes}">0</h3>
+                            <p class="mb-0">Retournés</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Emprunts List -->
+        <div class="row">
+            <div class="col-12" th:each="emprunt : ${emprunts}">
+                <div class="card emprunt-card">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h5 class="mb-2" th:text="${emprunt.livre.titre}">Titre du Livre</h5>
+                                <p class="text-muted mb-1">
+                                    <i class="fas fa-user me-1"></i>
+                                    <span th:text="${emprunt.livre.auteur.nomComplet}">Auteur</span>
+                                </p>
+                                <p class="text-muted mb-0">
+                                    <i class="fas fa-barcode me-1"></i>
+                                    ISBN: <span th:text="${emprunt.livre.isbn}">ISBN</span>
+                                </p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted d-block">Date d'emprunt</small>
+                                <strong th:text="${#temporals.format(emprunt.dateEmprunt, 'dd/MM/yyyy')}">01/01/2024</strong>
+                                <br>
+                                <small class="text-muted d-block mt-2">Retour prévu</small>
+                                <strong th:text="${#temporals.format(emprunt.dateRetourPrevue, 'dd/MM/yyyy')}">15/01/2024</strong>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <span th:if="${emprunt.statut == 'EN_COURS'}" class="badge badge-en-cours mb-2">
+                                    <i class="fas fa-clock me-1"></i> En cours
+                                </span>
+                                <span th:if="${emprunt.statut == 'RETOURNE'}" class="badge badge-retourne mb-2">
+                                    <i class="fas fa-check me-1"></i> Retourné
+                                </span>
+                                <span th:if="${emprunt.statut == 'EN_RETARD'}" class="badge badge-en-retard mb-2">
+                                    <i class="fas fa-exclamation-triangle me-1"></i> En retard
+                                </span>
+                                <br>
+                                <div th:if="${emprunt.dateRetourEffective != null}">
+                                    <span class="text-muted">
+                                        Retourné le <strong th:text="${#temporals.format(emprunt.dateRetourEffective, 'dd/MM/yyyy')}">20/01/2024</strong>
+                                    </span>
+                                    <br>
+                                    <!-- Indicateur : À temps -->
+                                    <span th:if="${emprunt.dateRetourEffective.isBefore(emprunt.dateRetourPrevue) || emprunt.dateRetourEffective.isEqual(emprunt.dateRetourPrevue)}" 
+                                          class="badge bg-success mt-1">
+                                        <i class="fas fa-check me-1"></i> Retourné à temps
+                                    </span>
+                                    <!-- Indicateur : En retard -->
+                                    <span th:if="${emprunt.dateRetourEffective.isAfter(emprunt.dateRetourPrevue)}" 
+                                          class="badge bg-danger mt-1">
+                                        <i class="fas fa-exclamation-triangle me-1"></i> Retourné en retard
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12" th:if="${#lists.isEmpty(emprunts)}">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                        <p class="text-muted">Vous n'avez aucun emprunt</p>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-book me-2"></i>Parcourir le catalogue
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-0">
+                <i class="fas fa-book me-2"></i>Bibliothèque © 2024 - Tous droits réservés
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
